@@ -1,69 +1,28 @@
 """
-=============================================================================
-ADD-ON FOR NOTEBOOK 1  (01_portfolio_generation_and_audit.ipynb)
-=============================================================================
+Milestone 1, Sections 9-11: booking decision, monthly behaviour and
+deterioration flag.
 
-Paste these cells at the END of Notebook 1, after your existing section 8
-("Export the Leakage-Safe Portfolio").
+Runs from the last cell of notebooks/01_portfolio_generation_and_audit.ipynb,
+after Sections 1-8. It uses `applicants`, `true_pd_12m`, `observable_features`,
+`N_APPLICANTS`, `SEED` and `RAW_DATA_PATH` from the notebook.
 
-They need three things that already exist in your kernel:
-    applicants        your assembled DataFrame, with default_12m
-    true_pd_12m       the hidden PD from your section 6
-    N_APPLICANTS      15000
+Creates:
+    data/raw/sme_booking_decision.csv
+    data/raw/sme_onbook_portfolio.csv
+    data/raw/sme_behavioural_panel.csv
 
-NOTHING ABOVE CHANGES. These cells use two new random generators
-(SEED + 2 and SEED + 3), so every number already printed in Notebook 1 and
-every result in Notebook 2 stays exactly as it is. Your existing
-sme_applicant_portfolio.csv is not touched either.
-
-Expected output when you run them (I tested this on your regenerated data):
-
-    approval rate      65.91%   (9,887 of 15,000)
-    all applicants DR  23.02%
-    booked DR          14.50%
-    declined DR        39.49%
-    lift               2.72x
-    panel rows         237,288  (9,887 x 24)
-    deterioration rate 19.81%
-    ever 1+ DPD        27.6%
-
-If your numbers differ, your upstream cells were re-run in a different order.
-=============================================================================
+Separate random generators (SEED + 2 and SEED + 3) are used, so the applicant
+file and every result from Sections 1-8 stay unchanged.
 """
 
 
-# =============================================================================
-# CELL 9A  —  MARKDOWN
-# =============================================================================
-"""
-## 9. Generate the Booking Decision
+# -----------------------------------------------------------------------------
+# Section 9: Booking decision
+# A real lender approves on perceived risk, imperfectly. Booking is simulated
+# from the hidden true PD plus noise, so riskier applicants are less likely to
+# be booked. `booked` is a post-decision outcome and is never a model input.
+# -----------------------------------------------------------------------------
 
-So far every applicant has been treated identically. A real lender approves
-some applications and declines others, and that decision is not random: it
-is based on perceived risk.
-
-We simulate an approve-and-fund decision as a logistic function of the hidden
-probability of default, with noise. Applicants with a higher true PD are less
-likely to be booked, but the relationship is imperfect, exactly as a real
-credit policy is imperfect.
-
-Two consequences matter for later milestones:
-
-- The booked portfolio will have a **lower** default rate than the applicant
-  pool. The book is the safer half of who applied.
-- We can observe `default_12m` for declined applicants. On a real portfolio
-  that outcome never exists, because the loan was never made. This is the
-  selection-bias problem known as **reject inference**, and this dataset lets
-  us see it directly.
-
-`booked` is a post-decision outcome. It must never be used as a predictor in
-the application scorecard, because at the moment of scoring it is not yet known.
-"""
-
-
-# =============================================================================
-# CELL 9B  —  CODE
-# =============================================================================
 
 # A separate generator keeps the booking decision reproducible and leaves
 # every draw made earlier in this notebook untouched.
@@ -133,39 +92,13 @@ print("On a real portfolio the declined row cannot be measured.")
 display(booking_summary)
 
 
-# =============================================================================
-# CELL 10A  —  MARKDOWN
-# =============================================================================
-"""
-## 10. Generate the On-Book Behavioural Panel
+# -----------------------------------------------------------------------------
+# Section 10: 24-month behavioural panel for booked accounts
+# Utilisation starts near application utilisation and drifts each month;
+# higher-PD accounts drift upward faster. Also generates days past due,
+# deposit inflows and overdrafts.
+# -----------------------------------------------------------------------------
 
-Milestones 4 and 5 (early-warning monitoring and proactive line increases)
-need behaviour over time, not a single snapshot at application. We therefore
-generate 24 monthly observations for every booked account.
-
-Each account has a credit limit equal to its requested amount. Utilisation
-starts near the applicant's bureau utilisation and then drifts month by month.
-Accounts with a higher hidden PD drift upward faster, which is what creates a
-detectable early-warning signal.
-
-Four behavioural series are generated:
-
-- `utilization_onbook`: balance as a share of the limit
-- `days_past_due`: delinquency, rare in any single month and concentrated in
-  stressed accounts
-- `deposit_inflow`: monthly banking turnover, which falls when an account is
-  near its limit
-- `overdraft_count`: overdrafts, which appear only above roughly 80% utilisation
-
-We also create `deterioration_next_6_12mo`, the Milestone 4 target. It is
-driven by recent utilisation, the utilisation trend and leverage, so a model
-built on observable on-book behaviour can genuinely learn it.
-"""
-
-
-# =============================================================================
-# CELL 10B  —  CODE
-# =============================================================================
 
 panel_rng = np.random.default_rng(SEED + 3)
 
@@ -283,9 +216,9 @@ print(f"Account-months delinquent: "
 display(behavioural_panel.head())
 
 
-# =============================================================================
-# CELL 10C  —  CODE  (on-book summary + the Milestone 4 target)
-# =============================================================================
+# -----------------------------------------------------------------------------
+# Section 10C: On-book summary and the deterioration flag (Milestone 4 target)
+# -----------------------------------------------------------------------------
 
 utilization_recent = utilization_path[:, -3:].mean(axis=1)
 utilization_trend = utilization_path[:, -1] - utilization_path[:, 0]
@@ -346,9 +279,9 @@ print(f"Mean utilisation, last 3 months: {utilization_recent.mean():.3f} "
       f"(opened at {opening_utilization.mean():.3f})")
 
 
-# =============================================================================
-# CELL 11  —  CODE  (export)
-# =============================================================================
+# -----------------------------------------------------------------------------
+# Section 11: Export (hidden risk variables are checked out of every file)
+# -----------------------------------------------------------------------------
 
 # sme_applicant_portfolio.csv is deliberately NOT rewritten, so Notebook 2
 # keeps running exactly as it does today. The booking decision goes to its
@@ -407,48 +340,3 @@ for path in [booking_path, onbook_path, panel_path]:
 
 print()
 print("sme_applicant_portfolio.csv was not modified. Notebook 2 is unaffected.")
-
-
-# =============================================================================
-# OPTIONAL  —  FOR NOTEBOOK 2, THE REJECT-INFERENCE CHECK
-# =============================================================================
-"""
-Paste this near the end of Notebook 2, AFTER your performance evaluation.
-It is an analysis of your existing model, not a change to it. `booked` is
-joined for reporting only and never enters the feature matrix.
-
-This is the single most interesting number in Milestone 2.
-"""
-
-# booking = pd.read_csv(
-#     project_root / "data/raw/sme_booking_decision.csv"
-# )
-#
-# validation_with_decision = validation_sample.merge(
-#     booking, on="applicant_id", how="left"
-# )
-#
-# assert validation_with_decision["booked"].notna().all()
-# assert "booked" not in X_val_woe.columns
-#
-# population_results = []
-#
-# for label, mask in [
-#     ("Everyone (your headline metric)",
-#      np.ones(len(validation_with_decision), dtype=bool)),
-#     ("Booked only (what you would lend to)",
-#      validation_with_decision["booked"] == 1),
-#     ("Declined only",
-#      validation_with_decision["booked"] == 0),
-# ]:
-#     mask = np.asarray(mask)
-#     population_results.append({
-#         "population": label,
-#         "applicants": int(mask.sum()),
-#         "default_rate": y_val[mask].mean(),
-#         "auc": roc_auc_score(y_val[mask], pd_val[mask]),
-#     })
-#
-# print(
-#     pd.DataFrame(population_results).to_string(index=False)
-# )
