@@ -84,6 +84,8 @@ The deterioration target is synthetically generated using observed
 behaviour and latent simulated risk. It is not an outcome observed in
 additional future months.
 
+Watchlist mapped to RBI SMA status and indicative Ind AS 109 stage: 283 of 297 watchlist accounts are still Standard under SMA
+
 Warning triggers describe behavioural signals; they are not model
 attributions or causal explanations.
 
@@ -103,7 +105,7 @@ No offers were issued and no post-increase outcomes were observed.
 Application pricing:
 - Expected loss rate = application PD × 45% LGD.
 - Break-even rate = expected loss rate + 8% funding + 2% operating cost.
-- Target rate = break-even rate + 2 percentage points.
+- Target rate = break-even rate + capital charge (10% capital × 15% required return = 1.5%), the same capital assumptions as the limit-increase module.
 
 Limit-increase economics:
 - Interest rate: 16%.
