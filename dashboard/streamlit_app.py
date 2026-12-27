@@ -176,6 +176,10 @@ with monitoring_tab:
         st.write(f"**{borrower['monitoring_status']}**")
 
         a, b = st.columns(2)
+        a.metric("RBI SMA status (month 23)", borrower["sma_status"])
+        b.metric("Indicative Ind AS 109 stage", borrower["indicative_stage"])
+
+        a, b = st.columns(2)
         a.metric(
             "Estimated deterioration probability",
             percentage(borrower["predicted_deterioration"])
