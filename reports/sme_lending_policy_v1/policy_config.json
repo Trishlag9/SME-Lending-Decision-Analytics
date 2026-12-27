@@ -9,7 +9,9 @@
     "lgd": 0.45,
     "funding_cost_rate": 0.08,
     "operating_cost_rate": 0.02,
-    "target_margin": 0.02
+    "capital_ratio": 0.1,
+    "hurdle_roe": 0.15,
+    "capital_charge_rate": 0.015
   },
   "pricing_scope": "Historically booked application-validation accounts",
   "pricing_note": "Illustrative rates, not historical quoted rates"
